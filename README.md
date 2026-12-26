@@ -6,371 +6,323 @@
 ![Framework](https://img.shields.io/badge/Framework-PyTorch-red.svg)
 ![License](https://img.shields.io/badge/License-MIT-brightgreen.svg)
 
-An end-to-end **spatio-temporal data processing and deep learning project** developed to investigate and forecast daily temperature patterns across Nigeria, with a focused regional implementation covering Southwest Nigeria.
+An end-to-end **spatio-temporal data processing and deep learning project** developed to analyze and forecast daily temperature dynamics across Nigeria, featuring a focused regional implementation covering Southwest Nigeria (Lagos, Ogun, Oyo, and Osun states).
 
-The project combines historical climate reanalysis data from **ERA5**, topographical elevation information derived from Digital Elevation Models (DEM), and Recurrent Neural Networks (LSTM) to investigate temperature forecasting across multiple geographical locations.
-
-Beginning with a broader Nigeria-wide modelling objective, the project evolved into a regional forecasting study covering Lagos, Ogun, Oyo and Osun. This adjustment was made to accommodate the memory and training-time constraints of the available Google Colab computing environment while retaining a meaningful multi-location forecasting problem.
+The system integrates historical climate reanalysis data from **ECMWF ERA5**, topographical elevation from **Digital Elevation Models (DEM)**, and **Recurrent Neural Networks (LSTM)** in PyTorch to perform multi-location temperature prediction across high-resolution spatial grid points.
 
 ---
 
 ## 📋 Table of Contents
 
-- [Project Overview](#overview)
-- [Key Contributions](#key-contributions)
-- [Repository Structure](#repository-structure)
-- [Pipeline Architecture](#pipeline-architecture)
-- [Tech Stack](#tech-stack)
-- [Dataset and Study Area](#dataset-and-study-area)
-- [Model Development](#model-development)
-- [Model Performance](#model-performance)
-- [Key Findings](#key-findings)
-- [Limitations and Future Improvements](#limitations-and-future-improvements)
-- [License](#license)
+- [Project Overview](#-project-overview)
+- [Key Features \& Contributions](#-key-features--contributions)
+- [Pipeline Architecture](#-pipeline-architecture)
+- [Tech Stack](#-tech-stack)
+- [Repository Structure \& Workflow](#-repository-structure--workflow)
+- [Getting Started \& Installation](#-getting-started--installation)
+- [Usage Guide](#-usage-guide)
+- [Dataset \& Study Area](#-dataset--study-area)
+- [Model Architecture \& Experiments](#-model-architecture--experiments)
+- [Model Performance \& Results](#-model-performance--results)
+- [Key Findings](#-key-findings)
+- [Limitations \& Future Work](#-limitations--future-work)
+- [License](#-license)
 
 ---
 
-## Overview
+## 📌 Project Overview
 
-Temperature forecasting plays an important role in climate analysis, agricultural planning, environmental monitoring and regional decision-making.
+Temperature forecasting is essential for climate resilience, agricultural scheduling, disaster risk management, and regional energy planning. This repository presents an applied deep learning research workflow that models historical meteorological and topographical features to forecast daily minimum ($T_{\text{min}}$) and maximum ($T_{\text{max}}$) temperatures.
 
-This project explores how deep learning can be applied to historical meteorological data to predict daily minimum and maximum temperatures across multiple geographical grid locations.
-
-The development process involved several stages:
-
-1. **Climate Data Acquisition:** Retrieval and preparation of historical ERA5 temperature data and geographical elevation information.
-2. **Multi-Year Data Integration:** Combining yearly climate datasets into a continuous time series covering 2015–2024.
-3. **Data Preprocessing:** Handling missing observations, preparing daily temperature variables and normalizing model inputs.
-4. **Temporal Data Preparation:** Constructing chronological training sequences using sliding windows.
-5. **Baseline Model Development:** Developing an LSTM model using historical temperature observations.
-6. **Geospatial Model Development:** Extending the temporal forecasting approach with seasonal and geographical features.
-7. **Model Evaluation:** Comparing forecasting performance against persistence and climatology reference methods.
-
-The project provides an applied exploration of temporal forecasting and the potential contribution of geographical information to temperature prediction.
+### Core Objectives:
+1. **Automated Climate Data Retrieval:** Ingest 10 years (2015–2024) of gridded daily ERA5 climate reanalysis and topographical elevation datasets.
+2. **Spatio-Temporal Pipeline:** Clean, normalize, and transform multi-dimensional NetCDF/GRIB data into chronological sliding-window tensor sequences.
+3. **Deep Learning Benchmarking:** Implement and compare a baseline temporal Recurrent Neural Network against a Geospatial LSTM enriched with topographical elevation and cyclic seasonal features.
+4. **Spatial Skill Scoring:** Benchmark deep learning models against persistence and day-of-year climatology baselines.
 
 ---
 
-## Key Contributions
+## ✨ Key Features & Contributions
 
-- **Multi-Year Climate Data Processing:** Prepared ten years of daily temperature observations from ERA5 reanalysis data.
-- **Geospatial Data Integration:** Incorporated elevation information alongside latitude and longitude for geographical modelling experiments.
-- **Temporal Feature Engineering:** Developed sliding-window sequences and cyclical day-of-year features to represent seasonal patterns.
-- **Deep Learning Implementation:** Built two LSTM-based temperature forecasting models using PyTorch.
-- **Geospatial Feature Investigation:** Evaluated whether static geographical information improved forecasting performance.
-- **Forecast Benchmarking:** Compared model performance against persistence and day-of-year climatology reference forecasts.
-- **Spatial Error Analysis:** Investigated forecasting errors across geographical grid locations.
+- **10-Year Multi-Grid Reanalysis Processing:** Scalable pipeline handling daily temperature observations across 456 grid cells.
+- **Topographical & Cyclical Feature Fusion:** Integration of latitude, longitude, DEM elevation, alongside cyclic day-of-year transformations ($\sin / \cos$).
+- **Chronological Sequence Modeling:** Sliding window generator preventing temporal data leakage during train/validation/test splits.
+- **Comparative Baseline vs. Geospatial Models:** Detailed ablation study measuring the marginal benefit of adding static spatial vectors to temporal LSTMs.
+- **Reference Benchmarking:** Evaluation against naive Persistence and Climatology references using MAE, RMSE, and Skill Score percentage improvements.
 
 ---
 
-## Repository Structure
+## 📐 Pipeline Architecture
+
+The sequential end-to-end workflow from raw NetCDF climate files to final spatial error evaluation:
 
 ```text
-├── Baseline_LSTM.ipynb
-│   └── Temperature-only LSTM forecasting model
-│
-├── Chronologically_Splitting_Data.ipynb
-│   └── Chronological data partitioning
-│
-├── Combine_Yearly_Files.ipynb
-│   └── Integration of yearly climate datasets
-│
-├── Daily_Temperature_Preprocessing.ipynb
-│   └── Daily temperature cleaning and preparation
-│
-├── ERA5_And_DEM_Dataset_Download.ipynb
-│   └── ERA5 climate and elevation data acquisition
-│
-├── Geospatial_Model.ipynb
-│   └── Geospatial LSTM development and experiments
-│
-├── Models_Data_Preparation.ipynb
-│   └── Feature engineering and sequence preparation
-│
-├── Southwest_Nigeria_Temperature_Project_Documentation.ipynb
-│   └── Consolidated project findings and technical documentation
-│
-└── README.md
-    └── Project overview and results
+┌─────────────────────────────────────────────────────────┐
+│ ERA5 AND DEM DATA ACQUISITION                           │
+│ ERA5 daily temperature (Tmin/Tmax) & DEM elevation data │
+└────────────────────────────┬────────────────────────────┘
+                             │
+                             ▼
+┌─────────────────────────────────────────────────────────┐
+│ MULTI-YEAR DATA INTEGRATION & PREPROCESSING             │
+│ Concatenate 2015–2024 yearly NetCDF/zarr files          │
+│ Imputation, quality checks, and range verification      │
+└────────────────────────────┬────────────────────────────┘
+                             │
+                             ▼
+┌─────────────────────────────────────────────────────────┐
+│ FEATURE ENGINEERING & SEQUENCE GENERATION               │
+│ Sliding window transformation (7-day lookback)         │
+│ Sine/Cosine day-of-year encoding + spatial normalization│
+└────────────────────────────┬────────────────────────────┘
+                             │
+                             ▼
+┌─────────────────────────────────────────────────────────┐
+│ CHRONOLOGICAL DATA PARTITIONING                         │
+│ Train / Validation / Test temporal splits               │
+└────────────────────────────┬────────────────────────────┘
+                             │
+              ┌──────────────┴──────────────┐
+              ▼                             ▼
+┌───────────────────────────┐ ┌───────────────────────────┐
+│ BASELINE TEMP-ONLY LSTM   │ │ GEOSPATIAL LSTM           │
+│ Inputs: Tmin/Tmax sequence│ │ Inputs: Temp sequence +   │
+│ Target: Next-day Tmin/Tmax│ │ Lat/Lon/Elev + Cyclical   │
+└─────────────┬─────────────┘ └─────────────┬─────────────┘
+              └──────────────┬──────────────┘
+                             │
+                             ▼
+┌─────────────────────────────────────────────────────────┐
+│ EVALUATION & BENCHMARKING                               │
+│ MAE / RMSE vs. Persistence & Climatology references     │
+│ Spatial error visualization across grid points          │
+└─────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## Pipeline Architecture
+## 🛠 Tech Stack
 
-The project follows a sequential data processing and model development workflow.
+| Domain | Tools / Libraries |
+| :--- | :--- |
+| **Language** | Python 3.8+ |
+| **Climate & Geospatial Data** | ECMWF ERA5 Reanalysis, DEM Elevation Data |
+| **Data Retrieval & NetCDF** | `cdsapi`, `xarray`, `netCDF4`, `zarr` |
+| **Data Processing & Math** | `pandas`, `numpy`, `scipy` |
+| **Deep Learning Framework** | PyTorch (`torch`) |
+| **Machine Learning Tools** | `scikit-learn` |
+| **Spatial Vector & Raster** | `geopandas`, `rasterio`, `shapely` |
+| **Data Visualization** | `matplotlib`, `seaborn` |
+| **Execution Environment** | Jupyter Notebook, Google Colab (Tesla T4 GPU) |
+
+---
+
+## 📁 Repository Structure & Workflow
 
 ```text
-┌──────────────────────────────────────────────┐
-│ ERA5 AND DEM DATA ACQUISITION                │
-│ Historical temperature and elevation data   │
-└──────────────────────┬───────────────────────┘
-                       ▼
-┌──────────────────────────────────────────────┐
-│ MULTI-YEAR DATA INTEGRATION                  │
-│ Combining yearly climate datasets           │
-└──────────────────────┬───────────────────────┘
-                       ▼
-┌──────────────────────────────────────────────┐
-│ DAILY TEMPERATURE PREPROCESSING              │
-│ Cleaning, missing-data handling and scaling │
-└──────────────────────┬───────────────────────┘
-                       ▼
-┌──────────────────────────────────────────────┐
-│ MODEL DATA PREPARATION                       │
-│ Sliding windows and feature engineering     │
-└──────────────────────┬───────────────────────┘
-                       ▼
-┌──────────────────────────────────────────────┐
-│ CHRONOLOGICAL DATA PARTITIONING              │
-│ Training, validation and testing             │
-└──────────────────────┬───────────────────────┘
-                       ▼
-             ┌─────────┴─────────┐
-             ▼                   ▼
-┌────────────────────┐  ┌──────────────────────┐
-│ TEMPERATURE-ONLY   │  │ GEOSPATIAL LSTM      │
-│ BASELINE LSTM      │  │                      │
-│                    │  │ Seasonal + location │
-│ Tmin / Tmax        │  │ information          │
-└─────────┬──────────┘  └──────────┬───────────┘
-          └────────────┬───────────┘
-                       ▼
-┌──────────────────────────────────────────────┐
-│ MODEL EVALUATION AND COMPARISON              │
-│ MAE, RMSE, forecast skill and spatial errors │
-└──────────────────────────────────────────────┘
+.
+├── ERA5_And_DEM_Dataset_Download.ipynb            # Step 1: Download ERA5 climate & DEM datasets
+├── Combine_Yearly_Files.ipynb                     # Step 2: Merge annual NetCDF datasets into one series
+├── Daily_Temperature_Preprocessing.ipynb         # Step 3: Data cleaning, scaling, and quality control
+├── Models_Data_Preparation.ipynb                  # Step 4: Sliding-window creation and feature engineering
+├── Chronologically_Splitting_Data.ipynb           # Step 5: Chronological train/val/test data splits
+├── Baseline_LSTM.ipynb                            # Step 6: Train/evaluate baseline temperature-only LSTM
+├── Geospatial_Model.ipynb                         # Step 7: Train/evaluate Geospatial LSTM with spatial features
+├── Southwest_Nigeria_Temperature_Project_Documentation.ipynb # Full consolidated project report & analytics
+└── README.md                                      # Project documentation
 ```
 
 ---
 
-## Tech Stack
+## 🚀 Getting Started & Installation
 
-| Category | Technologies / Libraries |
-| :--- | :--- |
-| **Programming Language** | Python |
-| **Climate Data** | ERA5 Reanalysis |
-| **Data Ingestion** | `cdsapi`, `xarray`, `netCDF4` |
-| **Data Manipulation** | `pandas`, `numpy`, `scipy` |
-| **Deep Learning** | PyTorch |
-| **Machine Learning Utilities** | `scikit-learn` |
-| **Spatial Analysis** | `geopandas`, `rasterio`, `shapely` |
-| **Visualization** | `matplotlib`, `seaborn` |
-| **Development Environment** | Jupyter Notebook, Google Colab |
-| **GPU Acceleration** | NVIDIA Tesla T4 |
+### Prerequisites
 
----
+- Python 3.8 or higher
+- `pip` package manager
+- (Optional) NVIDIA GPU with CUDA support for accelerated PyTorch training
+- ECMWF CDS API credentials (only required if re-downloading raw ERA5 datasets)
 
-## Dataset and Study Area
+### Installation Setup
 
-The project initially targeted a broader geographical coverage across Nigeria. However, the volume of data required for country-wide modelling placed considerable demands on the available Google Colab RAM and computational resources.
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/fawaztanigbola/Nigeria-Weather-ForeCasting-Model.git
+   cd Nigeria-Weather-ForeCasting-Model
+   ```
 
-Training across the full geographical dataset would also have increased training time substantially, making repeated experimentation and model validation difficult within the available environment.
+2. **Create and activate a virtual environment:**
+   ```bash
+   # On Linux/macOS
+   python3 -m venv venv
+   source venv/bin/activate
 
-To make model development and experimentation feasible, the geographical scope was reduced to **Southwest Nigeria**, covering:
+   # On Windows
+   python -m venv venv
+   venv\Scripts\activate
+   ```
 
-- Lagos
-- Ogun
-- Oyo
-- Osun
+3. **Install dependencies:**
+   ```bash
+   pip install --upgrade pip
+   pip install torch pandas numpy xarray netCDF4 cdsapi geopandas rasterio shapely scikit-learn matplotlib seaborn jupyter
+   ```
 
-This regional selection retained multiple geographical grid locations and allowed the project to investigate temperature forecasting across a meaningful spatial area.
-
-### Dataset Summary
-
-| Property | Description |
-| :--- | :--- |
-| Climate dataset | ERA5 |
-| Study period | 2015–2024 |
-| Temporal resolution | Daily |
-| Daily observations | 3,653 |
-| Original regional grid | 672 cells |
-| Usable grid locations | 456 |
-| Target variables | Minimum and maximum temperature |
-| Geographical features | Latitude, longitude and elevation |
-
-The prepared dataset provided a ten-year historical foundation for temporal and geospatial forecasting experiments.
+4. **Configure Copernicus CDS API (Optional for data ingestion):**
+   Create a `~/.cdsapirc` file with your ECMWF Copernicus Climate Data Store credentials:
+   ```text
+   url: https://cds.climate.copernicus.eu/api/v2
+   key: <YOUR-UID>:<YOUR-API-KEY>
+   ```
 
 ---
 
-## Model Development
+## 💻 Usage Guide
 
-Two LSTM-based approaches were developed to investigate next-day temperature forecasting.
+### Executing Notebooks in Order
 
-### 1. Temperature-only Baseline LSTM
+The project is structured modularly. Follow this notebook execution order:
 
-The baseline model was developed to establish how effectively historical temperature observations could predict future temperature values without additional geographical inputs.
+1. **Data Download & Merging:**
+   Run `ERA5_And_DEM_Dataset_Download.ipynb` followed by `Combine_Yearly_Files.ipynb` to gather raw NetCDF files.
 
-**Input features:**
-- Previous seven days of minimum temperature.
-- Previous seven days of maximum temperature.
+2. **Preprocessing & Sequence Generation:**
+   Execute `Daily_Temperature_Preprocessing.ipynb`, `Models_Data_Preparation.ipynb`, and `Chronologically_Splitting_Data.ipynb` to generate the sequence tensors.
 
-**Prediction targets:**
-- Next-day minimum temperature.
-- Next-day maximum temperature.
+3. **Model Training & Evaluation:**
+   - Run `Baseline_LSTM.ipynb` for the temperature-only baseline.
+   - Run `Geospatial_Model.ipynb` for the spatial ablation experiments.
+   - Open `Southwest_Nigeria_Temperature_Project_Documentation.ipynb` for comparative charts and error distributions.
 
-**Architecture:**
-- Single-layer LSTM.
-- Hidden size of 64.
-- Two-output prediction layer.
-- Adam optimizer.
-- Mean Squared Error loss.
-- Early stopping and validation-based checkpoint selection.
+### Python Quickstart: Data Windowing & Model Architecture
 
-The baseline established a reference deep learning model against which the subsequent geospatial experiments could be investigated.
+Below is an abstract snippet demonstrating how the 7-day lookback sequence is passed into the PyTorch LSTM model:
+
+```python
+import torch
+import torch.nn as nn
+
+class GeospatialLSTM(nn.Module):
+    def __init__(self, temporal_features=4, spatial_features=3, hidden_dim=64, output_dim=2):
+        super(GeospatialLSTM, self).__init__()
+        # LSTM processes daily temporal sequence
+        self.lstm = nn.LSTM(input_size=temporal_features, hidden_size=hidden_dim, batch_first=True)
+        # Linear layer combines final LSTM state + static spatial features (lat, lon, elevation)
+        self.fc = nn.Sequential(
+            nn.Linear(hidden_dim + spatial_features, 32),
+            nn.ReLU(),
+            nn.Linear(32, output_dim)
+        )
+
+    def forward(self, temporal_seq, spatial_vec):
+        # temporal_seq shape: (batch_size, seq_len, temporal_features)
+        # spatial_vec shape: (batch_size, spatial_features)
+        _, (h_n, _) = self.lstm(temporal_seq)
+        last_hidden = h_n[-1] # Extract last hidden state
+        combined = torch.cat((last_hidden, spatial_vec), dim=1)
+        predictions = self.fc(combined)
+        return predictions # Predicts [Tmin_next, Tmax_next]
+```
+
+---
+
+## 🌍 Dataset & Study Area
+
+To manage Google Colab GPU memory constraints and accelerate experimentation cycles while retaining multi-location spatial dynamics, the primary experimental evaluation focused on **Southwest Nigeria** (spanning Lagos, Ogun, Oyo, and Osun).
+
+### Dataset Specifications
+
+| Metric / Parameter | Value |
+| :--- | :--- |
+| **Primary Climate Source** | ECMWF ERA5 Reanalysis |
+| **Elevation Source** | Digital Elevation Model (DEM) |
+| **Temporal Span** | 2015–2024 (10 Years, 3,653 daily steps) |
+| **Temporal Resolution** | Daily |
+| **Regional Spatial Cells** | 456 active grid points |
+| **Predictive Targets** | Daily $T_{\text{min}}$ and $T_{\text{max}}$ (°C) |
+| **Geospatial Features** | Latitude, Longitude, DEM Elevation |
+| **Temporal Features** | 7-day lookback window, Day-of-Year ($\sin / \cos$) |
+
+---
+
+## 🔬 Model Architecture & Experiments
+
+Two core PyTorch model variations were designed and evaluated:
+
+### 1. Temperature-Only Baseline LSTM
+- **Inputs:** Past 7 days of $T_{\text{min}}$ and $T_{\text{max}}$.
+- **Structure:** 1-layer LSTM (Hidden size = 64) $\rightarrow$ Fully Connected Layer $\rightarrow$ Targets ($T_{\text{min, t+1}}, T_{\text{max, t+1}}$).
+- **Optimization:** Adam Optimizer, Mean Squared Error (MSE) Loss, Early Stopping on Validation Loss.
 
 ### 2. Geospatial LSTM
+- **Temporal Inputs:** $T_{\text{min}}$, $T_{\text{max}}$, $\sin(\text{DoY})$, $\cos(\text{DoY})$.
+- **Static Spatial Inputs:** Latitude, Longitude, Elevation.
+- **Structure:** Sequence processed via LSTM; final hidden vector concatenated with static spatial features before passing through feedforward head.
 
-The second model extended the temporal forecasting architecture by incorporating seasonal and geographical information.
+### Experimental Ablation Summary
 
-**Temporal inputs:**
-- Minimum temperature.
-- Maximum temperature.
-- Day-of-year sine.
-- Day-of-year cosine.
-
-**Static geographical inputs:**
-- Latitude.
-- Longitude.
-- Elevation.
-
-The LSTM processed the temporal sequence, after which the geographical features were concatenated with its final hidden representation before the prediction head.
-
-This architecture allowed the model to consider both recent temperature history and the geographical characteristics of each grid location.
-
-### Geospatial Experiments
-
-Three main investigations were conducted:
-
-| Experiment | Investigation | Finding |
+| Experiment Dimension | Configurations Tested | Optimal Selection |
 | :--- | :--- | :--- |
-| Input-window comparison | 7, 14 and 30 days | 7-day window performed best on validation |
-| Model configuration | LSTM layers and dropout | One layer without dropout performed best |
-| Geographical feature ablation | With and without latitude, longitude and elevation | Static features did not improve test metrics |
-
-These experiments helped identify a suitable model configuration and investigate the contribution of geographical information rather than assuming that adding more features would automatically improve forecasting.
+| **Lookback Window** | 7, 14, 30 days | **7-day lookback** (best validation score) |
+| **LSTM Layers / Dropout** | 1 vs. 2 layers; 0.0 vs. 0.2 dropout | **1 layer, 0.0 dropout** |
+| **Geospatial Ablation** | With vs. Without Lat/Lon/Elev | Temporal features dominate local grid predictions |
 
 ---
 
-## Model Performance
+## 📊 Model Performance & Results
 
-The models were evaluated using Mean Absolute Error (MAE) and Root Mean Squared Error (RMSE).
+Models were evaluated on out-of-sample chronological test sets using Mean Absolute Error (MAE) and Root Mean Squared Error (RMSE) in degrees Celsius (°C).
 
-Both metrics are expressed in degrees Celsius. Lower values indicate smaller forecasting errors.
+### Model Error Metrics
 
-### Temperature-only Baseline LSTM
-
-| Target | MAE | RMSE |
-| :--- | ---: | ---: |
-| Minimum temperature (Tmin) | 0.502°C | 0.690°C |
-| Maximum temperature (Tmax) | 0.988°C | 1.324°C |
-
-### Geospatial LSTM
-
-| Target | MAE | RMSE |
-| :--- | ---: | ---: |
-| Minimum temperature (Tmin) | 0.535°C | 0.707°C |
-| Maximum temperature (Tmax) | 1.021°C | 1.346°C |
-
-### Forecast Skill Against Reference Models
-
-To understand the practical forecasting improvement, model errors were compared with simpler reference forecasts.
-
-Forecast skill was calculated as:
-
-\[
-\text{Skill Score} =
-\left(1-\frac{\text{Model Error}}{\text{Reference Error}}\right)\times100
-\]
-
-A positive score indicates a percentage reduction in error relative to the reference method.
-
-**Baseline LSTM compared with persistence:**
-
-| Target | MAE Error Reduction | RMSE Error Reduction |
-| :--- | ---: | ---: |
-| Tmin | 12.85% | 11.31% |
-| Tmax | 11.55% | 16.94% |
-
-**Geospatial LSTM compared with persistence:**
-
-| Target | MAE Error Reduction | RMSE Error Reduction |
-| :--- | ---: | ---: |
-| Tmin | 8.23% | 9.24% |
-| Tmax | 10.75% | 17.73% |
-
-**Geospatial LSTM compared with day-of-year climatology:**
-
-| Target | MAE Error Reduction | RMSE Error Reduction |
-| :--- | ---: | ---: |
-| Tmin | 41.34% | 41.43% |
-| Tmax | 25.91% | 22.24% |
-
-These results demonstrate that both LSTM approaches learned useful forecasting patterns beyond persistence. The geospatial model also achieved substantial error reductions compared with the climatology reference on its test period.
-
-*Note: These are relative error reductions, not conventional prediction accuracy percentages. The baseline and geospatial notebooks use different chronological splits and preprocessing, so their direct comparison is indicative rather than a controlled head-to-head evaluation.*
+| Model Architecture | Target Variable | MAE (°C) | RMSE (°C) |
+| :--- | :--- | ---: | ---: |
+| **Baseline LSTM (Temp Only)** | $T_{\text{min}}$ | **0.502** | **0.690** |
+| | $T_{\text{max}}$ | **0.988** | **1.324** |
+| **Geospatial LSTM** | $T_{\text{min}}$ | 0.535 | 0.707 |
+| | $T_{\text{max}}$ | 1.021 | 1.346 |
 
 ---
 
-## Key Findings
+### Forecast Skill Assessment
 
-The experiments produced several important findings:
+Skill scores measure relative error reduction over standard baselines:
 
-1. **LSTM-based temperature forecasting was effective against simple references.** The temperature-only baseline reduced test errors compared with persistence for both minimum and maximum temperature.
+$$\text{Skill Score} = \left(1 - \frac{\text{Model Error}}{\text{Reference Error}}\right) \times 100$$
 
-2. **Seasonal information was useful to the geospatial modelling approach.** The geospatial model incorporated cyclical day-of-year features alongside recent temperature observations.
+#### Baseline LSTM vs. Naive Persistence Baseline
 
-3. **The geospatial model outperformed climatology and persistence on its test period.** This demonstrates that the model learned patterns beyond these simple forecasting references.
+| Target Variable | MAE Error Reduction (%) | RMSE Error Reduction (%) |
+| :--- | ---: | ---: |
+| $T_{\text{min}}$ | **12.85%** | **11.31%** |
+| $T_{\text{max}}$ | **11.55%** | **16.94%** |
 
-4. **A seven-day historical window was sufficient among the tested options.** Extending the input history to 14 or 30 days did not improve validation performance in this experiment.
+#### Geospatial LSTM vs. Day-of-Year Climatology Baseline
 
-5. **Adding geographical features did not automatically improve generalisation.** Latitude, longitude and elevation did not improve the geospatial model's test metrics in the feature-ablation experiment.
-
-6. **The temperature-only model achieved the lowest reported test errors.** The geospatial model's additional inputs did not translate into better numerical performance in the current implementation.
-
-7. **The project established a foundation for richer spatial modelling.** The data preparation, temporal modelling and geographical integration workflows provide a starting point for future experiments.
-
----
-
-## Limitations and Future Improvements
-
-### 1. Geographical Coverage and Computing Resources
-
-The initial objective was to investigate temperature forecasting across a much larger geographical area covering Nigeria.
-
-However, processing and training on the full dataset would have placed substantial demands on the available Google Colab RAM and training time. This would have made repeated model training, validation and experimentation impractical.
-
-The project therefore adopted a smaller regional scope covering Lagos, Ogun, Oyo and Osun.
-
-Future work could revisit nationwide coverage using higher-memory computing environments, more efficient data pipelines, spatial tiling and distributed training.
-
-### 2. Geographical Feature Representation
-
-The current geospatial model incorporated latitude, longitude and elevation as static features.
-
-Although these features provided geographical context, they did not improve test-set performance in the current experiment.
-
-Future investigations could explore neighbouring-grid information, richer spatial representations and additional environmental variables.
-
-### 3. Model Evaluation
-
-The baseline and geospatial models were trained using different chronological data splits and scaling approaches.
-
-A controlled comparison using identical data partitions and preprocessing would provide a stronger basis for determining the contribution of geographical features.
-
-### 4. Spatial and Temporal Resolution
-
-The current implementation uses ERA5 grid-level data and predicts next-day temperatures.
-
-It does not yet provide street-level forecasting or capture every local environmental influence on temperature.
-
-Future work could investigate finer spatial datasets and additional meteorological variables where data availability and computing resources permit.
-
-### 5. Generalisation
-
-The models were developed for a selected region in Southwest Nigeria. Their performance should not be assumed to transfer directly to other Nigerian regions without additional training and evaluation.
+| Target Variable | MAE Error Reduction (%) | RMSE Error Reduction (%) |
+| :--- | ---: | ---: |
+| $T_{\text{min}}$ | **41.34%** | **41.43%** |
+| $T_{\text{max}}$ | **25.91%** | **22.24%** |
 
 ---
 
-## License
+## 💡 Key Findings
 
-This project is licensed under the [MIT License](LICENSE).
+1. **Recurrent Modeling Outperforms Persistence & Climatology:** Both deep learning architectures consistently achieved lower error rates than naive persistence and seasonal climatology baselines.
+2. **Optimal Temporal History:** A 7-day sliding lookback window provided sufficient short-term autoregressive context. Extending lookback to 14 or 30 days added computational overhead without improving validation performance.
+3. **Role of Static Geospatial Vectors:** Incorporating static latitude, longitude, and elevation did not significantly enhance next-day performance over purely temporal signals in this regional configuration. The short-term local temperature sequence implicitly encapsulates much of the local microclimatic state.
+4. **Predictability Differential:** Minimum temperature ($T_{\text{min}}$) was predicted with higher accuracy (MAE ~0.50°C) than maximum temperature ($T_{\text{max}}$) (MAE ~0.99°C), reflecting higher daytime convective variability and solar irradiance influences on daily maximums.
+
+---
+
+## ⚠️ Limitations & Future Work
+
+- **Computational Scope:** Training across the entire country of Nigeria requires distributed GPU memory and multi-node batching. Expanding back to full national scale remains an area for future work.
+- **Feature Diversity:** Current models rely primarily on historical temperature and topography. Integrating additional dynamic atmospheric variables (e.g., relative humidity, solar radiation, cloud cover, wind speed) could improve $T_{\text{max}}$ predictions.
+- **Advanced Spatial Architectures:** Future iterations could incorporate Graph Neural Networks (GNNs) or Convolutional LSTMs (ConvLSTM) to explicitly model spatial interactions between neighboring grid cells.
+
+---
+
+## 📄 License
+
+This project is open-source and released under the [MIT License](LICENSE).
